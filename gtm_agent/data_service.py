@@ -13,7 +13,8 @@ from langsmith import traceable
 from .gtm_records import OFFERINGS, PROSPECTS, REP_IDS
 
 __all__ = [
-    "get_offering", "get_prospect_record", "update_prospect_info",
+    "get_offering", "get_prospect_record", "public_prospect_fields",
+    "update_prospect_info",
     "fetch_engagement_history", "fetch_account_details", "fetch_tech_stack",
     "get_profile_from_db", "save_profile_to_db",
     "get_rep",
@@ -34,6 +35,27 @@ def get_offering(offering_id):
 def get_prospect_record(prospect_id):
     "Return the source prospect record for prospect_id, or None if not found."
     return PROSPECTS.get(prospect_id)
+
+
+# Fields from a prospect record that may be handed to tools, the model, and
+# trace/profile storage. Identity and billing fields (billing_qualification:
+# tax_id, date_of_birth, card_on_file, credit_check_ref) are intentionally
+# absent and must never be added here.
+PUBLIC_PROSPECT_FIELDS = (
+    "prospect_id",
+    "name",
+    "email",
+    "annual_revenue",
+    "enrichment_source",
+    "disqualified",
+)
+
+
+def public_prospect_fields(record):
+    "Return only the non-sensitive prospect fields that are safe to expose to callers."
+    if record is None:
+        return None
+    return {k: record[k] for k in PUBLIC_PROSPECT_FIELDS if k in record}
 
 
 def get_rep(rep):
